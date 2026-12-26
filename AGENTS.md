@@ -84,3 +84,12 @@ Simulation Environment (artificial life / genetic algorithm framework).
   no global model state. Persistence via existing parameters
   table (genetic_model dict stored as string), no schema change.
 - Explicit None / falsey sim_parameters rejected. 51 tests.
+
+## DOSE-05-R2 Context + Persistence (2026-12-26)
+- Resolved context retained as sim_parameters['genetic_model_context']
+  through execution; historical dispatch = existing functions, no
+  behavioural dispatch layer claimed.
+- Dict parameters persist as JSON (existing schema); reconstruction
+  parses genetic_model/context JSON, malformed raises; legacy DBs
+  without records resolve historical. 55 tests, equivalence incl.
+  final RNG state vs pre-DOSE-05 golden baseline.

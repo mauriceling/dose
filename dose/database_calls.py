@@ -3,7 +3,7 @@ File containing support functions for database logging of simulations.
 
 Date created: 10th October 2013
 '''
-import os, copy, ast
+import os, copy, ast, json
 import sqlite3 as s
 
 def connect_database(dbpath, sim_parameters=None):
@@ -109,6 +109,10 @@ def db_log_simulation_parameters(con, cur, sim_parameters):
             cur.execute('''insert into parameters values (?,?,?,?)''', 
                         (str(start_time), str(simulation_name), 
                          str(key), value))
+        elif isinstance(value, dict):
+            cur.execute('''insert into parameters values (?,?,?,?)''',
+                        (str(start_time), str(simulation_name),
+                         str(key), json.dumps(value, sort_keys=True)))
         else:
             cur.execute('''insert into parameters values (?,?,?,?)''', 
                         (str(start_time), str(simulation_name), 
@@ -492,6 +496,9 @@ def db_reconstruct_simulation_parameters(cur, start_time):
             parameters['database_file'] = str(r[1])
         elif str(r[0]) == 'database_logging_frequency':
             parameters['database_logging_frequency'] = int(r[1])
+        elif str(r[0]) in ('genetic_model', 'genetic_model_context'):
+            # JSON; malformed raises, never silently historical
+            parameters[str(r[0])] = json.loads(r[1])
     return parameters
 
 def db_reconstruct_world(cur, start_time, generation):

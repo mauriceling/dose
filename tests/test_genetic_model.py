@@ -79,3 +79,57 @@ class R1Test(unittest.TestCase):
                 "select key,value from parameters").fetchall())
             self.assertIn('historical',rows['genetic_model'])
             con.close()
+
+class R2Test(unittest.TestCase):
+    def _run(self, params):
+        resolve_genetic_model(params)
+        random.seed(7)
+        pop=Population(goal=1,agents=[Organism([Chromosome(
+            [random.randint(1,4) for _ in range(20)],[1,2,3,4])])
+            for _ in range(4)])
+        pop.generation_step(); pop.generation_step()
+        return ([o.genome[0].sequence for o in pop.agents],
+                len(pop.agents), pop.generation, random.getstate())
+    def test_three_way_equivalence(self):
+        # golden baseline values established pre-DOSE-05 (DOSE-03)
+        unconf=self._run({})
+        explicit=self._run({'genetic_model':{'name':'historical','version':'1'}})
+        self.assertEqual(unconf,explicit)
+        self.assertEqual(unconf[0][-1],
+            [2,4,4,1,1,3,3,3,4,4,1,1,3,4,1,1,3,4,3,4])
+    def test_context_retained(self):
+        from dose import simulation_calls
+        params={'genetic_model':{'name':'nope'}}
+        with self.assertRaises(GeneticModelError):
+            simulation_calls.sequential_simulator(None,params,{},None)
+        self.assertNotIn('genetic_model_context',params)
+    def test_json_persistence_reconstruct(self):
+        import tempfile, json
+        from dose import database_calls
+        with tempfile.TemporaryDirectory() as d:
+            con,cur=database_calls.connect_database(os.path.join(d,'t.db'))
+            ctx=resolve_genetic_model(
+                {'genetic_model':{'name':'historical','version':'1'}})
+            database_calls.db_log_simulation_parameters(con,cur,{
+                'starting_time':'t1','simulation_name':'s',
+                'genetic_model':{'name':'historical','version':'1'},
+                'genetic_model_context':ctx})
+            rec=database_calls.db_reconstruct_simulation_parameters(cur,'t1')
+            self.assertEqual(rec['genetic_model'],
+                             {'name':'historical','version':'1'})
+            self.assertEqual(rec['genetic_model_context']['effective'],
+                             ctx['effective'])
+            e2=resolve_genetic_model(rec)
+            self.assertEqual(e2['effective'],ctx['effective'])
+            con.close()
+    def test_legacy_db_no_genetic_model(self):
+        import tempfile
+        from dose import database_calls
+        with tempfile.TemporaryDirectory() as d:
+            con,cur=database_calls.connect_database(os.path.join(d,'t.db'))
+            database_calls.db_log_simulation_parameters(con,cur,{
+                'starting_time':'t2','simulation_name':'s','world_x':1})
+            rec=database_calls.db_reconstruct_simulation_parameters(cur,'t2')
+            self.assertNotIn('genetic_model',rec)
+            self.assertEqual(resolve_genetic_model(rec)['name'],'historical')
+            con.close()
