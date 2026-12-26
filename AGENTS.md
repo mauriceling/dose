@@ -61,3 +61,9 @@ Simulation Environment (artificial life / genetic algorithm framework).
   python -m unittest discover -s tests -v
 - No production source modified. Ecological/persistence tests
   deferred (need isolated fixtures; see DOSE-03 report).
+
+## DOSE-04 Genetic Model Specification (2026-12-26)
+- DOSE-03 formally accepted/closed (35 tests after R1/R2).
+- Spec: dose-assessment/DOSE-04-genetic-model-specification.md
+- Hybrid architecture proposed; owner decisions OD-1..OD-10 pending.
+  No implementation authorised.
