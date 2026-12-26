@@ -89,6 +89,8 @@ class RagarajaTest(unittest.TestCase):
         out=register_machine.interpret('999',ragaraja.ragaraja,3,[],[0]*30,30,1000)
         self.assertEqual(out[4],'999')
 
+@unittest.skipUnless(sys.version_info[:2]==(3,12),
+    'golden values pinned to Python 3.12 random stream')
 class GoldenTest(unittest.TestCase):
     def test_sim01_seeded_golden(self):
         # Fixed expected values from baseline experiment 2026-12-26,
