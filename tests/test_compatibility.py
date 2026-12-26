@@ -29,8 +29,9 @@ class MutationTest(unittest.TestCase):
             hits.update(i for i,x in enumerate(c.sequence) if x==2)
         self.assertEqual(max(hits),7)
     def test_mut03_silent_substitution_possible(self):
-        random.seed(1); c=Chromosome([1]*200,[1,2,3,4]); c.rmutate('point',0.01)
-        self.assertLessEqual(sum(x!=1 for x in c.sequence),2)
+        # k=2 events at seed 1 both draw base 1: sequence unchanged
+        random.seed(1); c=Chromosome([1]*200,[1,2]); c.rmutate('point',0.01)
+        self.assertEqual(c.sequence,[1]*200)
     def test_mut04_kmutate_current_outputs(self):
         c=Chromosome(list('ABCDEF'),'ABCDEF'); c.kmutate('invert',start=1,end=4)
         self.assertEqual(c.sequence,list('ADCBB CDEF'.replace(' ','')))
@@ -76,7 +77,7 @@ class ReproductionPopulationTest(unittest.TestCase):
         with self.assertRaises(ValueError): population_constructor()
     def test_pop04_empty_crash(self):
         pop=Population(goal=1,agents=[])
-        with self.assertRaises(Exception): pop.generation_step()
+        with self.assertRaises(ZeroDivisionError): pop.generation_step()
 
 class RagarajaTest(unittest.TestCase):
     def test_rag01_selfmod_nonfunctional(self):
@@ -90,14 +91,21 @@ class RagarajaTest(unittest.TestCase):
 
 class GoldenTest(unittest.TestCase):
     def test_sim01_seeded_golden(self):
-        # seed 42, 30x200bp, 3 generations; Python random stream pinned
-        def run():
-            random.seed(42)
-            pop=Population(goal=1,agents=[Organism([Chromosome(
-                [random.randint(1,4) for _ in range(200)],[1,2,3,4])])
-                for _ in range(30)])
-            for _ in range(3): pop.generation_step()
-            return [tuple(o.genome[0].sequence) for o in pop.agents]
-        self.assertEqual(run(),run())
+        # Fixed expected values from baseline experiment 2026-12-26,
+        # Python 3.12, seed 7, 4 organisms x 20 bases, 2 generations.
+        # Detects changes in RNG consumption, mating, mutation timing.
+        random.seed(7)
+        pop=Population(goal=1,agents=[Organism([Chromosome(
+            [random.randint(1,4) for _ in range(20)],[1,2,3,4])])
+            for _ in range(4)])
+        r1=pop.generation_step()
+        self.assertEqual((len(pop.agents),pop.generation),(8,1))
+        self.assertEqual(pop.agents[-1].genome[0].sequence,
+            [1,4,1,2,3,3,2,2,2,1,3,4,3,4,3,1,1,4,2,3])
+        r2=pop.generation_step()
+        self.assertEqual((len(pop.agents),pop.generation),(16,2))
+        self.assertAlmostEqual(r2['average fitness'],2.56875)
+        self.assertEqual(pop.agents[-1].genome[0].sequence,
+            [2,4,4,1,1,3,3,3,4,4,1,1,3,4,1,1,3,4,3,4])
 
 if __name__=='__main__': unittest.main()
