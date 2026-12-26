@@ -67,3 +67,12 @@ Simulation Environment (artificial life / genetic algorithm framework).
 - Spec: dose-assessment/DOSE-04-genetic-model-specification.md
 - Hybrid architecture proposed; owner decisions OD-1..OD-10 pending.
   No implementation authorised.
+
+## DOSE-05 Genetic Model Layer (2026-12-26)
+- dose/genetic_model.py: registry+resolver; absent config =>
+  historical v1; invalid explicit config raises GeneticModelError,
+  never silent fallback; resolution consumes no RNG.
+- No historical genetic function modified. Alternative strategies
+  NOT implemented. 45 tests total.
+- Owner preference: resolver folded into dose/genetic.py (appended
+  section); genetic_model.py removed. Historical functions unchanged.

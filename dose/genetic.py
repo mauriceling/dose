@@ -795,3 +795,58 @@ def population_simulate(population,
             population.freeze(freezefile, freezeproportion)
     population.freeze(freezefile, 1.0)
     result.close()
+
+# --- Genetic model configuration (DOSE-05, DOSE-D01) ---
+
+class GeneticModelError(ValueError):
+    pass
+
+_ALLOWED_KEYS = {'name','version','mutation','structural',
+                 'crossover','reproduction','rng'}
+_REGISTRY = {}
+
+def register_model(name, version, defaults=None):
+    _REGISTRY[(name, str(version))] = {
+        'name': name, 'version': str(version),
+        'defaults': defaults or {}}
+
+register_model('historical', '1')
+
+def resolve_genetic_model(sim_parameters=None):
+    """Return effective genetic-model configuration.
+
+    Absent configuration resolves to historical v1. Explicit invalid
+    configuration raises GeneticModelError; never silently falls back.
+    """
+    params = sim_parameters or {}
+    if not isinstance(params, dict):
+        raise GeneticModelError('sim_parameters must be a dict')
+    config = params.get('genetic_model')
+    if config is None:
+        config = {}
+    if not isinstance(config, dict):
+        raise GeneticModelError('genetic_model must be a dict')
+    unknown = set(config) - _ALLOWED_KEYS
+    if unknown:
+        raise GeneticModelError(
+            'unknown genetic_model keys: %s' % sorted(unknown))
+    name = config.get('name', 'historical')
+    version = str(config.get('version', '1'))
+    if (name, version) not in _REGISTRY:
+        raise GeneticModelError(
+            'unsupported genetic model: %s version %s' % (name, version))
+    for section in ('mutation','structural','crossover',
+                    'reproduction','rng'):
+        if section in config and not isinstance(config[section], dict):
+            raise GeneticModelError(
+                'genetic_model.%s must be a dict' % section)
+        if config.get(section):
+            raise GeneticModelError(
+                'genetic_model.%s settings are not yet supported '
+                'for the historical model' % section)
+    effective = deepcopy(_REGISTRY[(name, version)])
+    effective['explicit'] = deepcopy(config)
+    return effective
+
+def is_historical(effective):
+    return effective['name'] == 'historical'
