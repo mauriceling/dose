@@ -259,6 +259,11 @@ def sequential_simulator(sim_functions, sim_parameters, Populations, World):
     @param Populations: dictionary of population objects
     @param World: dose_world.World object
     '''
+    # Step 0: Resolve genetic model (DOSE-05-R1, DOSE-D01).
+    # Absent configuration = historical; invalid raises before any
+    # simulation work. Resolution consumes no random numbers and
+    # historical execution below is unchanged.
+    genetic.resolve_genetic_model(sim_parameters)
     # Step 1: Creating simulation file directory for results text file, population 
     # freeze, and world burial storage
     (sim_functions, sim_parameters, Populations, World) = \

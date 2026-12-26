@@ -76,3 +76,11 @@ Simulation Environment (artificial life / genetic algorithm framework).
   NOT implemented. 45 tests total.
 - Owner preference: resolver folded into dose/genetic.py (appended
   section); genetic_model.py removed. Historical functions unchanged.
+
+## DOSE-05-R1 Routing (2026-12-26)
+- sequential_simulator resolves genetic model first (Step 0);
+  invalid config raises before simulation work; no RNG consumed.
+- Direct APIs (mating/generation_step/step) remain historical,
+  no global model state. Persistence via existing parameters
+  table (genetic_model dict stored as string), no schema change.
+- Explicit None / falsey sim_parameters rejected. 51 tests.

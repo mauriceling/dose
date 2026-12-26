@@ -818,12 +818,19 @@ def resolve_genetic_model(sim_parameters=None):
     Absent configuration resolves to historical v1. Explicit invalid
     configuration raises GeneticModelError; never silently falls back.
     """
-    params = sim_parameters or {}
-    if not isinstance(params, dict):
+    if sim_parameters is None:
+        params = {}
+    elif not isinstance(sim_parameters, dict):
         raise GeneticModelError('sim_parameters must be a dict')
-    config = params.get('genetic_model')
-    if config is None:
+    else:
+        params = sim_parameters
+    if 'genetic_model' not in params:
         config = {}
+    else:
+        config = params['genetic_model']
+        if config is None:
+            raise GeneticModelError(
+                'genetic_model must be a dict, not None')
     if not isinstance(config, dict):
         raise GeneticModelError('genetic_model must be a dict')
     unknown = set(config) - _ALLOWED_KEYS
@@ -844,9 +851,15 @@ def resolve_genetic_model(sim_parameters=None):
             raise GeneticModelError(
                 'genetic_model.%s settings are not yet supported '
                 'for the historical model' % section)
-    effective = deepcopy(_REGISTRY[(name, version)])
-    effective['explicit'] = deepcopy(config)
-    return effective
+    registered = _REGISTRY[(name, version)]
+    effective_config = deepcopy(registered['defaults'])
+    effective_config.update(deepcopy(config))
+    effective_config['name'] = name
+    effective_config['version'] = version
+    return {'name': name, 'version': version,
+            'defaults': deepcopy(registered['defaults']),
+            'explicit': deepcopy(config),
+            'effective': effective_config}
 
 def is_historical(effective):
     return effective['name'] == 'historical'

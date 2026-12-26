@@ -46,3 +46,36 @@ class ResolveTest(unittest.TestCase):
             [2,4,4,1,1,3,3,3,4,4,1,1,3,4,1,1,3,4,3,4])
 
 if __name__=='__main__': unittest.main()
+
+class R1Test(unittest.TestCase):
+    def test_explicit_none_rejected(self):
+        with self.assertRaises(GeneticModelError):
+            resolve_genetic_model({'genetic_model': None})
+    def test_falsey_params_rejected(self):
+        for bad in (0, '', []):
+            with self.assertRaises(GeneticModelError):
+                resolve_genetic_model(bad)
+    def test_empty_config_historical(self):
+        e=resolve_genetic_model({'genetic_model': {}})
+        self.assertEqual(e['effective']['name'],'historical')
+    def test_effective_isolation(self):
+        e1=resolve_genetic_model({}); e1['effective']['name']='x'
+        e2=resolve_genetic_model({})
+        self.assertEqual(e2['effective']['name'],'historical')
+    def test_sequential_simulator_rejects_invalid_first(self):
+        from dose import simulation_calls
+        with self.assertRaises(GeneticModelError):
+            simulation_calls.sequential_simulator(
+                None, {'genetic_model': {'name': 'nope'}}, {}, None)
+    def test_persistence_roundtrip(self):
+        import tempfile
+        from dose import database_calls
+        with tempfile.TemporaryDirectory() as d:
+            con,cur=database_calls.connect_database(os.path.join(d,'t.db'))
+            database_calls.db_log_simulation_parameters(con,cur,{
+                'starting_time':'t','simulation_name':'s',
+                'genetic_model':{'name':'historical','version':'1'}})
+            rows=dict(cur.execute(
+                "select key,value from parameters").fetchall())
+            self.assertIn('historical',rows['genetic_model'])
+            con.close()
