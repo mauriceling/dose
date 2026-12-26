@@ -1,0 +1,63 @@
+# AGENTS.md — DOSE
+
+Project owner: Maurice (final authority). DOSE = Digital Organism
+Simulation Environment (artificial life / genetic algorithm framework).
+
+## DOSE-01 Genetic Foundation Assessment (2026-12-26)
+- Assessment only; no implementation authorised. Scope: dose/genetic.py
+  and directly invoked core modules. Excluded: dose_interpreters/,
+  metabolism/, dossier.py, CLI modernisation, performance, new features.
+- Report: Cuppa workspace dose-assessment/DOSE-01-genetic-foundation-assessment.md
+- Key findings: deterministic truncated mutation counts, unreachable
+  terminal bases, broken kmutate invert/duplicate/insert, mating uses
+  genome[0] only and discards reciprocal product, population_constructor
+  default crashes, no seeding, no tests.
+- Preserve DOSE's original scientific model; scientific design
+  questions (mutation model, inheritance, overlapping generations)
+  need Maurice's explicit decisions before any correction.
+- No commit/push without Maurice's explicit authorisation.
+
+## DOSE-02 Genetic Model Specification (2026-12-26)
+- Specification only; no implementation authorised. Report:
+  dose-assessment/DOSE-02-genetic-model-specification.md
+- Proposed: per-site Bernoulli mutation, substitution excluding
+  original, exact structural semantics, corresponding-chromosome
+  crossover, versioned legacy-2010 mode, seeded RNG.
+- Decision register D1-D13: D1-D11 need Maurice's explicit approval;
+  D13 pure defects. Do not implement before approval.
+
+## DOSE-02A Decision Analysis (2026-12-26)
+- Analysis only. Report: dose-assessment/DOSE-02A-decision-analysis.md
+- Seven decisions D1-D7 analysed with cross-decision consistency;
+  all defaults require Maurice's explicit approval. No implementation.
+
+## DOSE-02B Architecture & Lifecycle (2026-12-26)
+- Analysis only. Report: dose-assessment/DOSE-02B-architecture-lifecycle.md
+- Key: identity-tagged chromosomes, structural rates per genome,
+  G0/G(t) genome lifecycle states, two lifecycle strategies
+  (population vs ecological), selection pressure location explicit
+  (reverses 02A tournament default), mixed mutation unrestricted
+  default, legacy-2010 compatibility matrix. Owner approval required.
+
+## DOSE-02C Execution Verification (2026-12-26)
+- Evidence only. Report: dose-assessment/DOSE-02C-execution-verification.md
+- Verified: Ragaraja self-modification instructions 029/030/049 exist
+  but non-functional as wired (string source + silent rollback;
+  returned source discarded). Interpreter-state modification only.
+- Ecological reproduction = Population step() embedded in cycle;
+  generation double-tracked; step vs generation_step mutation order
+  differs. Three-model compatibility matrix defined.
+
+## DOSE-D01 + DOSE-02D Compatibility Baseline (2026-12-26)
+- BINDING: backward behavioural compatibility mandatory; existing
+  behaviour default; outcome-changing modifications explicit opt-in.
+- Report: dose-assessment/DOSE-02D-compatibility-baseline.md
+- Defect register DEF-01..14 classified Preserve/opt-in; seeded
+  repeatability verified; regression suite specified, not implemented.
+
+## DOSE-03 Compatibility Tests (2026-12-26)
+- tests/test_compatibility.py: 19 unittest tests characterising
+  current behaviour incl. defects (DOSE-D01). Run:
+  python -m unittest discover -s tests -v
+- No production source modified. Ecological/persistence tests
+  deferred (need isolated fixtures; see DOSE-03 report).
