@@ -32,7 +32,7 @@ mapping = {'set_angle': 22,
            '2': 'forest green'
            }
            
-lindenmayer = dose.lindenmayer(1)
+lindenmayer = dose.Lindenmayer(1)
 lindenmayer.add_rules(rules)
 lindenmayer.generate(axiom, iterations)                 
 lindenmayer.turtle_generate(turtle_file, image_file, 

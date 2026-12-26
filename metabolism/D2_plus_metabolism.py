@@ -49,7 +49,7 @@ reaction_genes = {
 '69': [('J','r69'),('W','r69'),('r69','C'),('r69','I')],
 '70': [('G','r70'),('J','r70'),('r70','D'),('r70','T')]}
 
-genes = list(reaction_reactions.keys())
+genes = list(reaction_genes.keys())
 
 if __name__ == '__main__':
     import matplotlib.pyplot as plt
