@@ -93,3 +93,12 @@ Simulation Environment (artificial life / genetic algorithm framework).
   parses genetic_model/context JSON, malformed raises; legacy DBs
   without records resolve historical. 55 tests, equivalence incl.
   final RNG state vs pre-DOSE-05 golden baseline.
+
+## DOSE-05-R3 Baseline + R1 DB Compat (2026-12-26)
+- Baseline executed separately (original genetic.py, seed 7):
+  genomes/size/generation/final-RNG-hash identical to current.
+  Note: cb50faa not in Cuppa clone; baseline was pre-DOSE-05
+  source a0d6fa2, whose operators cb50faa preserved unchanged.
+- R1 str(dict) records readable via ast.literal_eval; R2 JSON
+  preferred; malformed/non-dict raises. JSON restricted to
+  genetic_model/genetic_model_context keys. 59 tests.

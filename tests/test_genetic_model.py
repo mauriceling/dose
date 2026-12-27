@@ -133,3 +133,47 @@ class R2Test(unittest.TestCase):
             self.assertNotIn('genetic_model',rec)
             self.assertEqual(resolve_genetic_model(rec)['name'],'historical')
             con.close()
+
+class R3Test(unittest.TestCase):
+    def _db_with(self, rows):
+        import tempfile
+        from dose import database_calls
+        tmp=tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        con,cur=database_calls.connect_database(
+            os.path.join(tmp.name,'t.db'))
+        cur.execute("insert into parameters values ('t','s',"
+                    "'simulation_name','s')")
+        for k,v in rows:
+            cur.execute("insert into parameters values ('t','s',?,?)",(k,v))
+        con.commit(); return con,cur,database_calls
+    def test_r1_legacy_repr_readable(self):
+        con,cur,dc=self._db_with(
+            [('genetic_model',"{'name': 'historical', 'version': '1'}")])
+        rec=dc.db_reconstruct_simulation_parameters(cur,'t')
+        self.assertEqual(resolve_genetic_model(rec)['name'],'historical')
+        con.close()
+    def test_malformed_raises(self):
+        con,cur,dc=self._db_with([('genetic_model','{not valid')])
+        with self.assertRaises(Exception):
+            dc.db_reconstruct_simulation_parameters(cur,'t')
+        con.close()
+    def test_non_dict_raises(self):
+        con,cur,dc=self._db_with([('genetic_model','[1,2]')])
+        with self.assertRaises(ValueError):
+            dc.db_reconstruct_simulation_parameters(cur,'t')
+        con.close()
+    def test_unrelated_dict_keeps_str_repr(self):
+        import tempfile
+        from dose import database_calls
+        with tempfile.TemporaryDirectory() as d:
+            con,cur=database_calls.connect_database(os.path.join(d,'t.db'))
+            database_calls.db_log_simulation_parameters(con,cur,{
+                'starting_time':'t','simulation_name':'s',
+                'other':{'a':1},
+                'genetic_model':{'name':'historical','version':'1'}})
+            rows=dict(cur.execute(
+                "select key,value from parameters").fetchall())
+            self.assertEqual(rows['other'],"{'a': 1}")
+            self.assertEqual(rows['genetic_model'],
+                '{"name": "historical", "version": "1"}')
+            con.close()

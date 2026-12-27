@@ -109,7 +109,8 @@ def db_log_simulation_parameters(con, cur, sim_parameters):
             cur.execute('''insert into parameters values (?,?,?,?)''', 
                         (str(start_time), str(simulation_name), 
                          str(key), value))
-        elif isinstance(value, dict):
+        elif key in ('genetic_model','genetic_model_context') \
+                and isinstance(value, dict):
             cur.execute('''insert into parameters values (?,?,?,?)''',
                         (str(start_time), str(simulation_name),
                          str(key), json.dumps(value, sort_keys=True)))
@@ -497,8 +498,16 @@ def db_reconstruct_simulation_parameters(cur, start_time):
         elif str(r[0]) == 'database_logging_frequency':
             parameters['database_logging_frequency'] = int(r[1])
         elif str(r[0]) in ('genetic_model', 'genetic_model_context'):
-            # JSON; malformed raises, never silently historical
-            parameters[str(r[0])] = json.loads(r[1])
+            # R2 JSON preferred; R1 str(dict) via safe literal_eval.
+            # Malformed raises, never silently historical.
+            try:
+                parsed = json.loads(r[1])
+            except ValueError:
+                parsed = ast.literal_eval(r[1])
+            if not isinstance(parsed, dict):
+                raise ValueError(
+                    'stored %s is not a dict' % r[0])
+            parameters[str(r[0])] = parsed
     return parameters
 
 def db_reconstruct_world(cur, start_time, generation):
